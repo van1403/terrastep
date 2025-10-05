@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Phenological Monitor - Cerro de Pasco</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e1a;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 80px;
+            background: rgba(20, 25, 40, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            gap: 15px;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+
+        .logo-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+            overflow: hidden;
+            background: none;
+            border: none;
+        }
+
+        .logo-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .logo-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .sidebar-btn {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.3s;
+            color: #fff;
+            position: relative;
+        }
+
+        .sidebar-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .sidebar-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .btn-label {
+            font-size: 8px;
+            text-transform: uppercase;
+        }
+
+        .report-btn {
+            background: #dc2626;
+            margin-top: auto;
+        }
+
+        .alert-bubble {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            animation: pulse-alert 2s infinite;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+        }
+
+        @keyframes pulse-alert {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .main-content {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .map-container {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a2332 0%, #0f1419 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .map-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.7;
+            transition: transform 0.3s ease;
+            transform-origin: center center;
+        }
+
+        .marker {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: pulse 2s infinite;
+            z-index: 2;
+            font-size: 24px;
+            border: 3px solid white;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .marker:hover {
+            transform: scale(1.4) rotate(5deg);
+            z-index: 5;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.5);
+        }
+
+        .marker::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: inherit;
+            animation: ripple 3s infinite;
+            z-index: -1;
+        }
+
+        @keyframes pulse {
+            0%, 100% { 
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7),
+                           0 8px 16px rgba(0,0,0,0.3); 
+            }
+            50% { 
+                box-shadow: 0 0 0 15px rgba(255, 255, 255, 0),
+                           0 8px 16px rgba(0,0,0,0.3); 
+            }
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .marker.restringida { 
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            animation: pulse 1.5s infinite, glow 2s infinite alternate;
+        }
+        .marker.area-verde { 
+            background: linear-gradient(135deg, #10b981, #059669);
+            animation: pulse 2s infinite, glow 3s infinite alternate;
+        }
+        .marker.saludable { 
+            background: linear-gradient(135deg, #059669, #047857);
+            animation: pulse 2.5s infinite, glow 2.5s infinite alternate;
+        }
+        .marker.contaminada { 
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            animation: pulse 1s infinite, glow 1.5s infinite alternate;
+        }
+        .marker.mineria { 
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            animation: pulse 1.2s infinite, glow 2s infinite alternate;
+        }
+        .marker.incendio { 
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            animation: pulse 0.8s infinite, glow 1s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.3); }
+        }
+
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 100px;
+            background: rgba(20, 25, 40, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            min-width: 300px;
+            max-width: 350px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border-left: 4px solid #10b981;
+        }
+
+        .character {
+            width: 100px;
+            height: 100px;
+            position: absolute;
+            bottom: 15px;
+            left: -110px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+        }
+
+        .info-text h3 {
+            color: #10b981;
+            margin-bottom: 10px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-text p {
+            line-height: 1.6;
+            color: #e5e7eb;
+            margin-bottom: 15px;
+        }
+
+        .change-lang-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .change-lang-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+        }
+
+        .reports-sidebar {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 380px;
+            height: 100%;
+            background: rgba(20, 25, 40, 0.95);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+            backdrop-filter: blur(10px);
+        }
+
+        .reports-header {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .reports-header h2 {
+            font-size: 18px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nasa-badge {
+            background: linear-gradient(135deg, #1a5fb4, #0d2d5c);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(26, 95, 180, 0.3);
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #ef4444;
+            font-size: 12px;
+            background: rgba(239, 68, 68, 0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .report-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .report-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .report-card:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        .report-image {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .report-card:hover .report-image {
+            transform: scale(1.02);
+        }
+
+        .report-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .report-location {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .report-nasa-info {
+            font-size: 12px;
+            color: #60a5fa;
+            margin-bottom: 12px;
+            line-height: 1.4;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .report-metrics {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .metric {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .metric:hover {
+            transform: scale(1.05);
+        }
+
+        .metric.high { 
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.3)); 
+            color: #fca5a5; 
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .metric.medium { 
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.3)); 
+            color: #fcd34d; 
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .metric.low { 
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(21, 128, 61, 0.3)); 
+            color: #86efac; 
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .report-source {
+            font-size: 10px;
+            color: #6b7280;
+            text-align: right;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+
+        .legend {
+            position: absolute;
+            top: 20px;
+            left: 100px;
+            background: rgba(20, 25, 40, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .legend h3 {
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            padding: 4px 0;
+            transition: transform 0.2s ease;
+        }
+
+        .legend-item:hover {
+            transform: translateX(5px);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 400px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+            background: rgba(20, 25, 40, 0.9);
+            padding: 12px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-label:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            pointer-events: none;
+            display: none;
+            z-index: 50;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        .tooltip.active {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .marker-info-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 25, 40, 0.95);
+            padding: 25px;
+            border-radius: 16px;
+            min-width: 420px;
+            max-width: 500px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 20;
+            display: none;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+            border-top: 4px solid #10b981;
+        }
+
+        .marker-info-panel.active {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { 
+                opacity: 0; 
+                transform: translate(-50%, -40%); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translate(-50%, -50%); 
+            }
+        }
+
+        .marker-info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .marker-info-title {
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .marker-info-content {
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.2s ease;
+            padding: 8px 4px;
+            border-radius: 4px;
+        }
+
+        .info-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .info-label {
+            color: #9ca3af;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .info-value {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sembrar-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .sembrar-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .sembrar-btn.disabled {
+            background: linear-gradient(135deg, #6b7280, #4b5563);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: rgba(34, 197, 94, 0.2);
+            color: #86efac;
+        }
+
+        .status-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fcd34d;
+        }
+
+        .status-critical {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+        }
+
+        .emergency-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .emergency-modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .emergency-content {
+            background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(220, 38, 38, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .emergency-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: pulse 1s infinite;
+        }
+        
+        .emergency-title {
+            font-size: 28px;
+            margin-bottom: 15px;
+            color: white;
+        }
+        
+        .emergency-text {
+            margin-bottom: 25px;
+            line-height: 1.6;
+            color: #fecaca;
+        }
+        
+        .emergency-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .emergency-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .emergency-btn.confirm {
+            background: white;
+            color: #b91c1c;
+        }
+        
+        .emergency-btn.cancel {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .emergency-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .emergency-btn:active {
+            transform: translateY(-1px);
+        }
+        
+        .emergency-success {
+            display: none;
+            text-align: center;
+        }
+        
+        .emergency-success.active {
+            display: block;
+        }
+        
+        .success-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: #10b981;
+        }
+        
+        .alert-countdown {
+            font-size: 14px;
+            margin-top: 15px;
+            color: #fecaca;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: rgba(20, 25, 40, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 400px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .modal-btn.cancel {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .modal-btn.save {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+        
+        .modal-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Nuevos estilos para mejoras */
+        .zoom-level {
+            position: absolute;
+            bottom: 20px;
+            right: 400px;
+            background: rgba(20, 25, 40, 0.9);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 25, 40, 0.95);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #10b981;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            z-index: 1000;
+            display: none;
+            backdrop-filter: blur(10px);
+            max-width: 300px;
+        }
+
+        .notification.active {
+            display: block;
+            animation: slideInRight 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification.success {
+            border-left-color: #10b981;
+        }
+
+        .notification.error {
+            border-left-color: #ef4444;
+        }
+
+        .notification.warning {
+            border-left-color: #f59e0b;
+        }
+
+        .notification.info {
+            border-left-color: #3b82f6;
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            margin-left: 10px;
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .map-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.3;
+        }
+
+        .map-coordinates {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            z-index: 10;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar { width: 60px; }
+            .info-panel { left: 80px; min-width: 280px; max-width: 320px; }
+            .legend { left: 80px; }
+            .map-controls { right: 320px; }
+            .reports-sidebar { width: 320px; }
+            .zoom-level { right: 320px; }
+        }
+
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+            .sidebar { 
+                width: 100%; height: 60px; flex-direction: row; 
+                justify-content: space-around; padding: 0 10px; 
+            }
+            .logo-btn { width: 40px; height: 40px; font-size: 16px; }
+            .sidebar-btn { width: 40px; height: 40px; }
+            .main-content { height: calc(100vh - 60px); }
+            .info-panel { left: 20px; bottom: 10px; min-width: 250px; max-width: 280px; padding: 15px; }
+            .character { display: none; }
+            .legend { top: 10px; left: 20px; padding: 15px; }
+            .map-controls { top: 10px; right: 20px; flex-wrap: wrap; }
+            .reports-sidebar { width: 100%; height: 200px; top: auto; bottom: 0; border-left: none; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+            .marker { width: 35px; height: 35px; font-size: 16px; border-width: 1px; }
+            .zoom-level { bottom: 10px; right: 20px; }
+        }
+
+        @media (max-width: 576px) {
+            .info-panel { min-width: 200px; max-width: 250px; padding: 12px; }
+            .info-text h3 { font-size: 16px; }
+            .info-text p { font-size: 12px; }
+            .change-lang-btn { padding: 8px 12px; font-size: 12px; }
+            .legend { padding: 10px; }
+            .legend h3 { font-size: 12px; }
+            .legend-item { font-size: 11px; }
+            .reports-sidebar { padding: 15px; }
+            .report-card { padding: 12px; }
+            .marker { width: 30px; height: 30px; font-size: 14px; }
+            .marker-info-panel { min-width: 300px; max-width: 350px; padding: 20px; }
+            .emergency-content { padding: 20px; }
+            .emergency-title { font-size: 24px; }
+            .notification { max-width: 250px; }
+        }
+
+        @media (max-width: 400px) {
+            .info-panel { left: 10px; min-width: 180px; max-width: 220px; }
+            .legend { left: 10px; max-width: 150px; }
+            .map-controls { right: 10px; }
+            .file-label span { display: none; }
+            .marker-info-panel { min-width: 280px; max-width: 320px; padding: 15px; }
+            .zoom-level { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <!-- Logo estático - Cambia la URL por la de tu logo -->
+            <button class="logo-btn">
+                <img class="logo-img" src="https://scontent.fhuu1-1.fna.fbcdn.net/v/t39.30808-6/557429222_122148537896808070_1169498991629097177_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeHlDGFjm1H7qwsY5hjOkKvPDQrziXxyHJANCvOJfHIckBUkdoF3nKR5LR8PfFS7cFf2i8LzD8zvs5FTdNFg_BwJ&_nc_ohc=kfo_Y4EniHwQ7kNvwEBwR_r&_nc_oc=AdmllfKix6w6btdJnseqWN5p1C_-AgkAr-Ts3kxc2gRgoFc6Oq9zljjcyzCcupmPh9hpmSoiMhjZxWX1NRtfOlct&_nc_zt=23&_nc_ht=scontent.fhuu1-1.fna&_nc_gid=hhaFqsracbeq366pEklRqQ&oh=00_AfdqmI7Ks9vZiFei7v1CGDyTHVWfAszFDC8Q9lpdV9zDzA&oe=68E850C7" alt="Phenological Monitor Logo">
+            </button>
+
+            <button class="sidebar-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+                <span class="btn-label">Layers</span>
+            </button>
+
+            <button class="sidebar-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6z"/>
+                </svg>
+                <span class="btn-label">Data</span>
+            </button>
+
+            <button class="sidebar-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2" stroke="white" stroke-width="2" fill="none"/>
+                </svg>
+                <span class="btn-label">Time</span>
+            </button>
+
+            <button class="sidebar-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5"/>
+                </svg>
+                <span class="btn-label">Report</span>
+            </button>
+
+            <button class="sidebar-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z"/>
+                </svg>
+                <span class="btn-label">Chat</span>
+            </button>
+
+            <button class="sidebar-btn report-btn" onclick="openEmergencyModal()">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                </svg>
+                <span class="btn-label">Alert</span>
+                <div class="alert-bubble">!</div>
+            </button>
+        </div>
+
+        <div class="main-content">
+            <div class="map-container" id="mapContainer">
+                <div class="map-controls">
+                    <button class="control-btn" onclick="zoomIn()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                    </button>
+                    <button class="control-btn" onclick="zoomOut()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13H5v-2h14v2z"/>
+                        </svg>
+                    </button>
+                    <button class="control-btn" onclick="resetZoom()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                    </button>
+                    <label for="mapUpload" class="file-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                        Load Map
+                    </label>
+                    <input type="file" id="mapUpload" class="file-input" accept="image/*" onchange="loadMapImage(event)">
+                </div>
+
+                <div class="zoom-level" id="zoomLevel">Zoom: 100%</div>
+
+                <div class="map-overlay">
+                    <div class="map-grid"></div>
+                    <div class="map-coordinates" id="mapCoordinates">Lat: -10.667, Long: -76.250</div>
+                </div>
+
+                <img id="mapImage" class="map-image" src="https://scontent.fhuu1-1.fna.fbcdn.net/v/t39.30808-6/558775765_122148526274808070_8735363420229217201_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeFseP3I_O-2GDLr1sqcXu6_NmRpOiugyt42ZGk6K6DK3suwff6Rhh7rJbwE-RkO0JJetq6RCEWVHAO-PwFVSDU9&_nc_ohc=qjuu0VnhY-EQ7kNvwHZXKTL&_nc_oc=AdmQKdMjSMQKRKXqou4QI3akRQ90C6GlKqeLhyzmZTuT5zeffKhOuQQNPLuzhXWg4DWnA0A918b7TsqMS6QJratq&_nc_zt=23&_nc_ht=scontent.fhuu1-1.fna&_nc_gid=UWvUOYO7rZSV_O4B-ikIyw&oh=00_AfchiOv84dIsVRFBkuAv1L_Ti1HDWsFhe6r_AH7gvDzmow&oe=68E83F66" alt="Cerro de Pasco Map">
+
+                <svg id="defaultMap" class="map-image" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" style="display: none;">
+                    <defs>
+                        <linearGradient id="terrainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#2d5016;stop-opacity:1" />
+                            <stop offset="50%" style="stop-color:#4a7023;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#1a3a0f;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <rect width="1200" height="800" fill="url(#terrainGrad)"/>
+                    <circle cx="300" cy="200" r="80" fill="#8b7355" opacity="0.6"/>
+                    <circle cx="500" cy="400" r="120" fill="#6b5d4f" opacity="0.5"/>
+                    <circle cx="800" cy="300" r="100" fill="#7a6a5a" opacity="0.6"/>
+                    <path d="M 0 600 Q 300 550 600 580 T 1200 600 L 1200 800 L 0 800 Z" fill="#1e4d2b" opacity="0.7"/>
+                    <text x="600" y="400" text-anchor="middle" fill="white" opacity="0.3" font-size="24">CERRO DE PASCO</text>
+                </svg>
+
+                <div class="marker restringida" style="top: 25%; left: 30%;" 
+                     data-info='{"title":"🚫 Protected Area - Landscape Reserve","tipo":"Protected area","superficie":"150 ha","tipoTierra":"Fertile land","magnitud":"N/A","mineriaIlegal":false,"incendio":false,"aptaSembrar":true,"permisoRequerido":true}'
+                     onclick="showMarkerInfo(this)">
+                    🏞️
+                </div>
+
+                <div class="marker restringida" style="top: 15%; left: 40%;" 
+                     data-info='{"title":"🛡️ National Park - Strict Protection","tipo":"National park","superficie":"850 ha","tipoTierra":"Primary forest","magnitud":"N/A","mineriaIlegal":false,"incendio":false,"aptaSembrar":false,"permisoRequerido":false}'
+                     onclick="showMarkerInfo(this)">
+                    🚫
+                </div>
+
+                <div class="marker area-verde" style="top: 35%; left: 55%;" 
+                     data-info='{"title":"🌳 Protected Green Area","tipo":"Green area","superficie":"320 ha","tipoTierra":"Native forest","magnitud":"N/A","mineriaIlegal":false,"incendio":false,"aptaSembrar":true,"permisoRequerido":false}'
+                     onclick="showMarkerInfo(this)">
+                    🌿
+                </div>
+
+                <div class="marker saludable" style="top: 60%; left: 45%;" 
+                     data-info='{"title":"🌱 Healthy Agricultural Zone","tipo":"Healthy zone","superficie":"85 ha","tipoTierra":"Fertile soil","magnitud":"N/A","mineriaIlegal":false,"incendio":false,"aptaSembrar":true,"permisoRequerido":false}'
+                     onclick="showMarkerInfo(this)">
+                    🌾
+                </div>
+
+                <div class="marker contaminada" style="top: 45%; left: 70%;" 
+                     data-info='{"title":"☣️ Contaminated Zone","tipo":"Contaminated area","superficie":"210 ha","tipoTierra":"Degraded soil","magnitud":"High","mineriaIlegal":false,"incendio":false,"aptaSembrar":false,"permisoRequerido":false}'
+                     onclick="showMarkerInfo(this)">
+                    🚯
+                </div>
+
+                <div class="marker mineria" style="top: 50%; left: 25%;" 
+                     data-info='{"title":"⛏️ Illegal Mining Activity","tipo":"Illegal mining","superficie":"45 ha","tipoTierra":"Eroded soil","magnitud":"Medium","mineriaIlegal":true,"incendio":false,"aptaSembrar":false,"permisoRequerido":false}'
+                     onclick="showMarkerInfo(this)">
+                    💀
+                </div>
+
+                <div class="marker incendio" style="top: 28%; left: 65%;" 
+                     data-info='{"title":"🔥 Active Forest Fire","tipo":"Forest fire","superficie":"120 ha","tipoTierra":"Dry forest","magnitud":"High","mineriaIlegal":false,"incendio":true,"aptaSembrar":false,"permisoRequerido":false}'
+                     onclick="showMarkerInfo(this)">
+                    🚨
+                </div>
+
+                <div class="legend">
+                    <h3>📊 Legend</h3>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #fbbf24;"></div>
+                        <span>Protected Zone</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #10b981;"></div>
+                        <span>Green Area</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #059669;"></div>
+                        <span>Healthy Zone</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #dc2626;"></div>
+                        <span>Contaminated Area</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #8b5cf6;"></div>
+                        <span>Illegal Mining</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ef4444;"></div>
+                        <span>Forest Fire</span>
+                    </div>
+                </div>
+
+                <div class="info-panel">
+                    <div class="character">
+                        <svg viewBox="0 0 200 200" style="width: 100%; height: 100%;">
+                            <ellipse cx="100" cy="160" rx="50" ry="20" fill="#2d5016" opacity="0.3"/>
+                            <circle cx="100" cy="80" r="50" fill="#8b6f47"/>
+                            <circle cx="85" cy="75" r="5" fill="#000"/>
+                            <circle cx="115" cy="75" r="5" fill="#000"/>
+                            <path d="M 85 95 Q 100 105 115 95" stroke="#000" stroke-width="2" fill="none"/>
+                            <ellipse cx="100" cy="140" rx="40" ry="50" fill="#10b981"/>
+                            <rect x="70" y="120" width="20" height="50" fill="#8b6f47"/>
+                            <rect x="110" y="120" width="20" height="50" fill="#8b6f47"/>
+                            <circle cx="65" cy="60" r="15" fill="#6b8e23"/>
+                            <circle cx="135" cy="60" r="15" fill="#6b8e23"/>
+                        </svg>
+                    </div>
+                    <div class="info-text">
+                        <h3>👋 Hello! I'm the Phenological Monitor</h3>
+                        <p>Welcome to the phenological monitoring platform for Cerro de Pasco, Peru. Monitor environmental issues in real-time and receive alerts about protected areas, green zones, contaminated areas, and illegal mining activities.</p>
+                        <button class="change-lang-btn" onclick="changeLanguage()">
+                            <span>🌐 Change to Spanish</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="marker-info-panel" id="markerInfoPanel">
+                    <div class="marker-info-header">
+                        <div class="marker-info-title" id="markerTitle">📍 Marker Title</div>
+                        <button class="close-btn" onclick="closeMarkerInfo()">×</button>
+                    </div>
+                    <div class="marker-info-content">
+                        <div class="info-row">
+                            <span class="info-label">📝 Type:</span>
+                            <span class="info-value" id="infoTipo">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">📏 Surface:</span>
+                            <span class="info-value" id="infoSuperficie">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">🌍 Land Type:</span>
+                            <span class="info-value" id="infoTipoTierra">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">⚡ Magnitude:</span>
+                            <span class="info-value" id="infoMagnitud">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">⛏️ Illegal Mining:</span>
+                            <span class="info-value" id="infoMineria">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">🔥 Forest Fire:</span>
+                            <span class="info-value" id="infoIncendio">-</span>
+                        </div>
+                    </div>
+                    <button class="sembrar-btn" id="sembrarBtn">
+                        <span>🌱 Evaluate for Planting</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="reports-sidebar">
+                <div class="reports-header">
+                    <div>
+                        <h2>📋 Today's Reports</h2>
+                        <div class="live-indicator">
+                            <div class="live-dot"></div>
+                            <span>Live - NASA Data</span>
+                        </div>
+                    </div>
+                    <div class="nasa-badge">🚀 NASA</div>
+                </div>
+
+                <div class="report-card">
+                    <img src="https://scontent.fhuu1-1.fna.fbcdn.net/v/t39.30808-6/558760455_122148526226808070_1810904379838960042_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeFOBfNs1aF8Nmv1xFvxY7Zeyt0Gdl14e5XK3QZ2XXh7lUWczkjJz9eYNWeuiV97ZgKxS90jfRCkALQvLCtixWEX&_nc_ohc=-T91aPssKucQ7kNvwFqxIxg&_nc_oc=AdklV4rQ1Ypy_rIkYHPYHAMZi_nkImBEu1DvcGaFSdCnjPlNH9d43D1B8JZJWV36_cYTiWqhYD-BbE5ZL0YN2MYm&_nc_zt=23&_nc_ht=scontent.fhuu1-1.fna&_nc_gid=rtdBS1SLbyx8OP06keZ1yg&oh=00_AfdwrnsxVZdED3QbtirY6pI-8CaKfdcTlBL-EsY8VVXrhg&oe=68E85482" alt="Mining in Cerro de Pasco" class="report-image">
+                    <div class="report-title">⚠️ Mining Pollution - Cerro de Pasco</div>
+                    <div class="report-location">📍 Cerro de Pasco, Pasco Department</div>
+                    <div class="report-nasa-info">
+                        🛰️ <strong>NASA AURA/OMI:</strong> Elevated SO2 levels detected. Average concentration: 2.5 DU (Dobson Units) in the region.
+                    </div>
+                    <div class="report-metrics">
+                        <div class="metric high">High Pollution</div>
+                        <div class="metric">SO2: 2.5 DU</div>
+                        <div class="metric">Metals: Elevated</div>
+                    </div>
+                    <div class="report-source">📡 Source: NASA AURA/OMI - Air Pollution Study 2023</div>
+                </div>
+
+                <div class="report-card">
+                    <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&h=400&fit=crop" alt="Glacier retreat" class="report-image">
+                    <div class="report-title">🧊 Glacier Retreat in Cordillera</div>
+                    <div class="report-location">📍 Huayhuash Range, near Cerro de Pasco</div>
+                    <div class="report-nasa-info">
+                        🛰️ <strong>NASA Earth Observatory:</strong> Tropical glaciers in the Andes have lost ~30% of their mass in 30 years. Continuous monitoring with Landsat.
+                    </div>
+                    <div class="report-metrics">
+                        <div class="metric high">Accelerated Loss</div>
+                        <div class="metric">-30% mass</div>
+                        <div class="metric">+1.5°C temp</div>
+                    </div>
+                    <div class="report-source">📡 Source: NASA Earth Observatory - Tropical Glaciers Study</div>
+                </div>
+
+                <div class="report-card">
+                    <img src="https://scontent.fhuu1-1.fna.fbcdn.net/v/t39.30808-6/558911097_122148528368808070_1227950568354740056_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeHA_GAhy5GP4YUAAW_e7130x4oFP9fK2RfHigU_18rZF9Q2EIHNTdYS-Wrb64_iHAcRid0ddgsxX6r_976xbHJn&_nc_ohc=_xjQ8yGGqy0Q7kNvwEfhjEP&_nc_oc=AdmSeGSgc8TT7Apb5o2phEL4pyOHiEoQ7MCIz2w0mKiBCpTpx6clHfb3WUpoyulmO4YmHFkwTFpob3VToDG5U0vQ&_nc_zt=23&_nc_ht=scontent.fhuu1-1.fna&_nc_gid=D4a5yUh5irHYK-YGErOcIQ&oh=00_AfeeWp3XqA9WdXSg31aO2pO30z2IHRORV7yF0-EfvVFEuQ&oe=68E8512D" alt="Forest fires" class="report-image">
+                    <div class="report-title">🔥 Hotspots Detected - Central Region</div>
+                    <div class="report-location">📍 Pasco and Junín Region</div>
+                    <div class="report-nasa-info">
+                        🛰️ <strong>NASA FIRMS:</strong> Multiple hotspots detected by MODIS. Dry season increases forest fire risk in high Andean zones.
+                    </div>
+                    <div class="report-metrics">
+                        <div class="metric medium">Moderate Risk</div>
+                        <div class="metric">Hotspots: 12+</div>
+                        <div class="metric">Temp: 22°C</div>
+                    </div>
+                    <div class="report-source">📡 Source: NASA FIRMS - MODIS/Terra - Real-time Data</div>
+                </div>
+
+                <div class="report-card">
+                    <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&h=400&fit=crop" alt="Water contamination" class="report-image">
+                    <div class="report-title">💧 Impact on Water Sources</div>
+                    <div class="report-location">📍 San Juan River, Cerro de Pasco</div>
+                    <div class="report-nasa-info">
+                        🛰️ <strong>NASA Landsat 8/9:</strong> Spectral analysis shows alteration in water bodies. Possible contamination from acid mine drainage.
+                    </div>
+                    <div class="report-metrics">
+                        <div class="metric high">Contamination</div>
+                        <div class="metric">pH: 4.2</div>
+                        <div class="metric">Metals: Yes</div>
+                    </div>
+                    <div class="report-source">📡 Source: NASA Landsat - Spectral Analysis 2024</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <div class="notification" id="notification">
+        <span id="notificationText">This is a notification</span>
+        <button class="notification-close" onclick="closeNotification()">×</button>
+    </div>
+
+    <div class="emergency-modal" id="emergencyModal">
+        <div class="emergency-content">
+            <div class="emergency-icon">🚨</div>
+            <h2 class="emergency-title">EMERGENCY ALERT</h2>
+            <p class="emergency-text">You are about to send an emergency alert to local authorities. This will notify firefighters, civil defense, and emergency services with your current location.</p>
+            
+            <div id="emergencyForm">
+                <div class="emergency-buttons">
+                    <button class="emergency-btn confirm" onclick="sendEmergencyAlert()">
+                        <span>🚨 SEND ALERT</span>
+                    </button>
+                    <button class="emergency-btn cancel" onclick="closeEmergencyModal()">
+                        <span>✖ CANCEL</span>
+                    </button>
+                </div>
+                <p class="alert-countdown" id="countdown">Alert will be sent in 5 seconds...</p>
+            </div>
+            
+            <div class="emergency-success" id="emergencySuccess">
+                <div class="success-icon">✅</div>
+                <h2 class="emergency-title">ALERT SENT</h2>
+                <p class="emergency-text">Emergency services have been notified. Help is on the way to your location.</p>
+                <p class="emergency-text">Coordinates: <span id="coordinates">Getting location...</span></p>
+                <button class="emergency-btn cancel" onclick="closeEmergencyModal()">
+                    <span>CLOSE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let currentScale = 1;
+        const minScale = 0.4;
+        const maxScale = 3;
+        let currentLang = 'en';
+        let countdownInterval;
+        let countdownValue = 5;
+
+        // Funciones de zoom mejoradas
+        function zoomIn() {
+            if (currentScale < maxScale) {
+                currentScale += 0.2;
+                applyZoom();
+                showNotification(`Zoom: ${Math.round(currentScale * 100)}%`, 'info');
+            } else {
+                showNotification('Maximum zoom level reached', 'warning');
+            }
+        }
+
+        function zoomOut() {
+            if (currentScale > minScale) {
+                currentScale -= 0.2;
+                applyZoom();
+                showNotification(`Zoom: ${Math.round(currentScale * 100)}%`, 'info');
+            } else {
+                showNotification('Minimum zoom level reached', 'warning');
+            }
+        }
+
+        function resetZoom() {
+            currentScale = 1;
+            applyZoom();
+            showNotification('Zoom reset to 100%', 'info');
+        }
+
+        function applyZoom() {
+            const mapImage = document.getElementById('mapImage');
+            const defaultMap = document.getElementById('defaultMap');
+            
+            mapImage.style.transform = `scale(${currentScale})`;
+            defaultMap.style.transform = `scale(${currentScale})`;
+            
+            // Actualizar indicador de zoom
+            document.getElementById('zoomLevel').textContent = `Zoom: ${Math.round(currentScale * 100)}%`;
+            
+            // Actualizar posición de marcadores
+            updateMarkersPosition();
+        }
+
+        // Función para actualizar posición de marcadores según el zoom
+        function updateMarkersPosition() {
+            const markers = document.querySelectorAll('.marker');
+            markers.forEach(marker => {
+                // Los marcadores se posicionan en porcentajes, por lo que no necesitan ajuste
+                // Pero podríamos ajustar su tamaño si es necesario
+                const size = Math.max(30, 50 / currentScale);
+                marker.style.width = `${size}px`;
+                marker.style.height = `${size}px`;
+            });
+        }
+
+        // Zoom con rueda del mouse
+        document.getElementById('mapContainer').addEventListener('wheel', function(e) {
+            e.preventDefault();
+            
+            // Determinar dirección del zoom
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            
+            // Calcular nuevo nivel de zoom
+            const newScale = Math.max(minScale, Math.min(maxScale, currentScale + delta));
+            
+            // Solo aplicar si hay cambio
+            if (newScale !== currentScale) {
+                currentScale = newScale;
+                applyZoom();
+            }
+        });
+
+        // Funciones de notificación
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notificationText.textContent = message;
+            notification.className = `notification ${type} active`;
+            
+            // Auto-ocultar después de 5 segundos
+            setTimeout(() => {
+                closeNotification();
+            }, 5000);
+        }
+
+        function closeNotification() {
+            document.getElementById('notification').classList.remove('active');
+        }
+
+        // Funciones de emergencia
+        function openEmergencyModal() {
+            const modal = document.getElementById('emergencyModal');
+            const form = document.getElementById('emergencyForm');
+            const success = document.getElementById('emergencySuccess');
+            
+            modal.classList.add('active');
+            form.style.display = 'block';
+            success.classList.remove('active');
+            
+            countdownValue = 5;
+            document.getElementById('countdown').textContent = `Alert will be sent in ${countdownValue} seconds...`;
+            
+            countdownInterval = setInterval(() => {
+                countdownValue--;
+                document.getElementById('countdown').textContent = `Alert will be sent in ${countdownValue} seconds...`;
+                
+                if (countdownValue <= 0) {
+                    clearInterval(countdownInterval);
+                    sendEmergencyAlert();
+                }
+            }, 1000);
+        }
+
+        function closeEmergencyModal() {
+            const modal = document.getElementById('emergencyModal');
+            modal.classList.remove('active');
+            clearInterval(countdownInterval);
+        }
+
+        function sendEmergencyAlert() {
+            clearInterval(countdownInterval);
+            
+            const form = document.getElementById('emergencyForm');
+            const success = document.getElementById('emergencySuccess');
+            
+            form.style.display = 'none';
+            success.classList.add('active');
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        document.getElementById('coordinates').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                        
+                        console.log(`Emergency alert sent to authorities at coordinates: ${lat}, ${lng}`);
+                        showNotification('Emergency alert sent successfully!', 'success');
+                        
+                        // Simular envío a servidor
+                        setTimeout(() => {
+                            // En un caso real, aquí enviaríamos los datos a un servidor
+                            console.log('Alert data would be sent to server here');
+                        }, 1000);
+                    },
+                    error => {
+                        document.getElementById('coordinates').textContent = "Unable to get location";
+                        console.error("Error getting location:", error);
+                        showNotification('Could not get your location. Please try again.', 'error');
+                    }
+                );
+            } else {
+                document.getElementById('coordinates').textContent = "Geolocation not supported";
+                showNotification('Geolocation is not supported by your browser.', 'error');
+            }
+        }
+
+        // Funciones de marcadores
+        function showMarkerInfo(marker) {
+            const info = JSON.parse(marker.getAttribute('data-info'));
+            const panel = document.getElementById('markerInfoPanel');
+            
+            document.getElementById('markerTitle').textContent = info.title;
+            document.getElementById('infoTipo').textContent = info.tipo;
+            document.getElementById('infoSuperficie').textContent = info.superficie;
+            document.getElementById('infoTipoTierra').textContent = info.tipoTierra;
+            document.getElementById('infoMagnitud').textContent = info.magnitud;
+            document.getElementById('infoMineria').textContent = info.mineriaIlegal ? "🚫 Yes" : "✅ No";
+            document.getElementById('infoIncendio').textContent = info.incendio ? "🔥 Yes" : "✅ No";
+            
+            const sembrarBtn = document.getElementById('sembrarBtn');
+            if (info.aptaSembrar) {
+                if (info.permisoRequerido) {
+                    sembrarBtn.innerHTML = '<span>🌱 Suitable with Special Permit</span>';
+                    sembrarBtn.classList.remove('disabled');
+                    sembrarBtn.onclick = function() { 
+                        showNotification('This protected area allows sustainable agriculture but requires special government permits.', 'info'); 
+                    };
+                } else {
+                    sembrarBtn.innerHTML = '<span>🌱 Suitable for Planting</span>';
+                    sembrarBtn.classList.remove('disabled');
+                    sembrarBtn.onclick = function() { 
+                        showNotification('This zone is suitable for agricultural activities.', 'success'); 
+                    };
+                }
+            } else {
+                sembrarBtn.innerHTML = '<span>❌ Not Suitable for Planting</span>';
+                sembrarBtn.classList.add('disabled');
+                sembrarBtn.onclick = null;
+            }
+            
+            panel.classList.add('active');
+        }
+
+        function closeMarkerInfo() {
+            document.getElementById('markerInfoPanel').classList.remove('active');
+        }
+
+        // Tooltips para marcadores
+        const markers = document.querySelectorAll('.marker');
+        const tooltip = document.getElementById('tooltip');
+
+        markers.forEach(marker => {
+            marker.addEventListener('mouseenter', (e) => {
+                const info = JSON.parse(marker.getAttribute('data-info'));
+                tooltip.textContent = info.title;
+                tooltip.classList.add('active');
+            });
+
+            marker.addEventListener('mousemove', (e) => {
+                tooltip.style.left = e.pageX + 15 + 'px';
+                tooltip.style.top = e.pageY + 15 + 'px';
+            });
+
+            marker.addEventListener('mouseleave', () => {
+                tooltip.classList.remove('active');
+            });
+        });
+
+        // Cambio de idioma
+        function changeLanguage() {
+            if (currentLang === 'en') {
+                currentLang = 'es';
+                document.querySelector('.info-text h3').textContent = '¡Hola! Soy el Monitor Fenológico';
+                document.querySelector('.info-text p').textContent = 'Bienvenido a la plataforma de monitoreo fenológico de Cerro de Pasco, Perú. Monitorea problemas ambientales en tiempo real y recibe alertas sobre zonas protegidas, áreas verdes, zonas contaminadas y minería ilegal.';
+                document.querySelector('.change-lang-btn').innerHTML = '<span>🌐 Cambiar a Inglés</span>';
+                document.querySelector('.reports-header h2').textContent = "📋 Reportes de Hoy";
+                document.querySelector('.live-indicator span').textContent = "En Vivo - Datos NASA";
+                document.querySelector('.legend h3').textContent = "📊 Leyenda";
+                document.querySelectorAll('.legend-item span')[0].textContent = "Zona Protegida";
+                document.querySelectorAll('.legend-item span')[1].textContent = "Área Verde";
+                document.querySelectorAll('.legend-item span')[2].textContent = "Zona Saludable";
+                document.querySelectorAll('.legend-item span')[3].textContent = "Área Contaminada";
+                document.querySelectorAll('.legend-item span')[4].textContent = "Minería Ilegal";
+                document.querySelectorAll('.legend-item span')[5].textContent = "Incendio Forestal";
+                
+                document.querySelector('.emergency-title').textContent = "ALERTA DE EMERGENCIA";
+                document.querySelector('.emergency-text').textContent = "Está a punto de enviar una alerta de emergencia a las autoridades locales. Esto notificará a bomberos, defensa civil y servicios de emergencia con su ubicación actual.";
+                document.querySelector('.emergency-btn.confirm span').textContent = "🚨 ENVIAR ALERTA";
+                document.querySelector('.emergency-btn.cancel span').textContent = "✖ CANCELAR";
+                document.getElementById('countdown').textContent = "La alerta se enviará en 5 segundos...";
+                document.querySelector('#emergencySuccess .emergency-title').textContent = "ALERTA ENVIADA";
+                document.querySelector('#emergencySuccess .emergency-text').textContent = "Los servicios de emergencia han sido notificados. La ayuda está en camino a su ubicación.";
+                document.querySelector('#emergencySuccess .emergency-btn span').textContent = "CERRAR";
+                
+                showNotification('Idioma cambiado a español', 'info');
+            } else {
+                currentLang = 'en';
+                document.querySelector('.info-text h3').textContent = '👋 Hello! I\'m the Phenological Monitor';
+                document.querySelector('.info-text p').textContent = 'Welcome to the phenological monitoring platform for Cerro de Pasco, Peru. Monitor environmental issues in real-time and receive alerts about protected areas, green zones, contaminated areas, and illegal mining activities.';
+                document.querySelector('.change-lang-btn').innerHTML = '<span>🌐 Change to Spanish</span>';
+                document.querySelector('.reports-header h2').textContent = "📋 Today's Reports";
+                document.querySelector('.live-indicator span').textContent = "Live - NASA Data";
+                document.querySelector('.legend h3').textContent = "📊 Legend";
+                document.querySelectorAll('.legend-item span')[0].textContent = "Protected Zone";
+                document.querySelectorAll('.legend-item span')[1].textContent = "Green Area";
+                document.querySelectorAll('.legend-item span')[2].textContent = "Healthy Zone";
+                document.querySelectorAll('.legend-item span')[3].textContent = "Contaminated Area";
+                document.querySelectorAll('.legend-item span')[4].textContent = "Illegal Mining";
+                document.querySelectorAll('.legend-item span')[5].textContent = "Forest Fire";
+                
+                document.querySelector('.emergency-title').textContent = "EMERGENCY ALERT";
+                document.querySelector('.emergency-text').textContent = "You are about to send an emergency alert to local authorities. This will notify firefighters, civil defense, and emergency services with your current location.";
+                document.querySelector('.emergency-btn.confirm span').textContent = "🚨 SEND ALERT";
+                document.querySelector('.emergency-btn.cancel span').textContent = "✖ CANCEL";
+                document.getElementById('countdown').textContent = "Alert will be sent in 5 seconds...";
+                document.querySelector('#emergencySuccess .emergency-title').textContent = "ALERT SENT";
+                document.querySelector('#emergencySuccess .emergency-text').textContent = "Emergency services have been notified. Help is on the way to your location.";
+                document.querySelector('#emergencySuccess .emergency-btn span').textContent = "CLOSE";
+                
+                showNotification('Language changed to English', 'info');
+            }
+        }
+
+        // Carga de imagen de mapa
+        function loadMapImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const mapImage = document.getElementById('mapImage');
+                    const defaultMap = document.getElementById('defaultMap');
+                    
+                    mapImage.src = e.target.result;
+                    mapImage.style.display = 'block';
+                    defaultMap.style.display = 'none';
+                    
+                    showNotification('Map image loaded successfully', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Inicialización
+        window.onload = function() {
+            const defaultMap = document.getElementById('defaultMap');
+            const mapImage = document.getElementById('mapImage');
+            
+            defaultMap.style.display = 'none';
+            mapImage.style.display = 'block';
+            
+            // Mostrar notificación de bienvenida
+            setTimeout(() => {
+                showNotification('Welcome to the Phenological Monitor! Use the controls to explore the map.', 'info');
+            }, 1000);
+            
+            // Actualizar coordenadas del mouse en el mapa
+            document.getElementById('mapContainer').addEventListener('mousemove', function(e) {
+                const rect = this.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                
+                // Convertir a coordenadas aproximadas de Cerro de Pasco
+                const lat = -10.667 - (y / 100) * 0.5;
+                const long = -76.250 + (x / 100) * 0.5;
+                
+                document.getElementById('mapCoordinates').textContent = `Lat: ${lat.toFixed(3)}, Long: ${long.toFixed(3)}`;
+            });
+        };
+    </script>
+</body>
+</html>
